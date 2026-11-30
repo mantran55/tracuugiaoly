@@ -2666,11 +2666,7 @@
                 const saved = dates.has(isoDate);
                 const permitted = choices.get(id) ?? false;
                 const group = mass && gl ? 'Vắng' : gl ? 'Vắng GL' : 'Các em chưa đi lễ ' + when;
-                const count = Number(s.absenceDays);
-                const hasCount = (typeof s.absenceDays === 'number' ||
-                    (typeof s.absenceDays === 'string' && /^\d+$/.test(s.absenceDays.trim()))) &&
-                    Number.isSafeInteger(count) && count >= 0;
-                const absenceLabel = hasCount ? 'Vắng buổi ' + count : 'Chưa có số buổi vắng';
+                const absenceLabel = dates.size ? 'Vắng buổi ' + dates.size : 'Chưa có đơn vắng';
                 const permission = gl ? (permitted ? ' (Có phép)' : ' (Không phép)') : '';
                 groups.get(group).push('• ' + name + permission + ' — ' + absenceLabel);
                 if (!gl) continue;
