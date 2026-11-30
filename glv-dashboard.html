@@ -2666,12 +2666,17 @@
                 const saved = dates.has(isoDate);
                 const permitted = choices.get(id) ?? false;
                 const group = mass && gl ? 'Vắng' : gl ? 'Vắng GL' : 'Các em chưa đi lễ ' + when;
-                const note = (permitted ? ' (Có phép)' : ' (Không phép)') +
-                    (Number.isInteger(s.absenceDays) ? ' Vắng buổi ' + s.absenceDays : '');
-                groups.get(group).push('• ' + name + note);
+                const count = Number(s.absenceDays);
+                const hasCount = (typeof s.absenceDays === 'number' ||
+                    (typeof s.absenceDays === 'string' && /^\d+$/.test(s.absenceDays.trim()))) &&
+                    Number.isSafeInteger(count) && count >= 0;
+                const absenceLabel = hasCount ? 'Vắng buổi ' + count : 'Chưa có số buổi vắng';
+                const permission = gl ? (permitted ? ' (Có phép)' : ' (Không phép)') : '';
+                groups.get(group).push('• ' + name + permission + ' — ' + absenceLabel);
+                if (!gl) continue;
                 const input = (action, label, checked, disabled = false) =>
                     `<label><input type="checkbox" data-action="${action}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}> ${label}</label>`;
-                editors.push(`<div class="notice-absence" data-id="${escapeHtml(id)}"><strong>${escapeHtml(s.name)}</strong><div>
+                editors.push(`<div class="notice-absence" data-id="${escapeHtml(id)}"><strong>${escapeHtml(s.name)} · ${absenceLabel}</strong><div>
                     ${input('yes','Có phép',permitted)} ${input('no','Không phép',!permitted)}
                     ${input('create',saved ? 'Đã tạo đơn' : 'Tạo đơn',saved,saved || report.pending.has(id))}
                 </div></div>`);
