@@ -31,8 +31,8 @@ function readAttendanceGrid(grid) {
         if (!/^\d+$/.test(id)) throw new Error('Thiếu mã học viên tại STT ' + row[0]);
         const marks = dates.map(({date, mask}) => [...mask].filter(c => {
             const values = days.get(date)[c].map(i => String(row[i] ?? '').trim().toUpperCase());
-            if (values.some(v => !['✓','P','V',''].includes(v))) throw new Error('Ký hiệu không hợp lệ tại mã ' + id + ', ngày ' + date);
-            return values.includes('✓');
+            if (values.some(v => !['✓','C','P','V',''].includes(v))) throw new Error('Ký hiệu không hợp lệ tại mã ' + id + ', ngày ' + date);
+            return values.some(v => v === '✓' || v === 'C');
         }).join(''));
         students.push({id, marks});
     }

@@ -518,7 +518,7 @@
         <label for="attendanceExcelFile">2. Chọn phiếu điểm danh</label>
         <input type="file" id="attendanceExcelFile" accept=".xlsx" onchange="handleAttendanceExcel(false)">
         <p>Chọn tệp .xlsx từ TINI (tối đa 5 MB). TĐ tính là Thánh lễ, XT là Xưng tội, CTT là Chầu Thánh Thể.</p>
-        <p>Dấu ✓ là có mặt. P, V hoặc ô trống sẽ bỏ điểm của loại buổi có trong phiếu. Bạn được xem trước khi ghi.</p>
+        <p>✓ hoặc C là có mặt. P, V hoặc ô trống sẽ bỏ điểm của loại buổi có trong phiếu. Bạn được xem trước khi ghi.</p>
         <p id="attendanceExcelStatus" role="status"></p>
         <button type="button" id="attendanceExcelSave" hidden onclick="handleAttendanceExcel(true)">Ghi phiếu vào Sheet</button>
     </dialog>
@@ -2288,8 +2288,8 @@
                 if (!/^\d+$/.test(id)) throw new Error('Thiếu mã học viên tại STT ' + row[0]);
                 const marks = dates.map(({date, mask}) => [...mask].filter(c => {
                     const values = days.get(date)[c].map(i => String(row[i] ?? '').trim().toUpperCase());
-                    if (values.some(v => !['✓','P','V',''].includes(v))) throw new Error('Ký hiệu không hợp lệ tại mã ' + id + ', ngày ' + date);
-                    return values.includes('✓');
+                    if (values.some(v => !['✓','C','P','V',''].includes(v))) throw new Error('Ký hiệu không hợp lệ tại mã ' + id + ', ngày ' + date);
+                    return values.some(v => v === '✓' || v === 'C');
                 }).join(''));
                 students.push({id, marks});
             }
