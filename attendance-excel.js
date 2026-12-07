@@ -17,23 +17,22 @@ function readAttendanceGrid(grid) {
             if (candidates.length !== 1) throw new Error('Ngày trên phiếu không khớp kỳ điểm danh.');
             date = candidates[0].replace(/^(....)(..)(..)$/, '$1-$2-$3');
         }
-        const label = grid[header + 1]?.[i];
-        const symbol = label === 'Lễ' ? 'C' : label === 'GL' ? 'G' : '';
-        if (!date || !symbol) throw new Error('Không xác định được cột Lễ/GL trên phiếu.');
+        const label = String(grid[header + 1]?.[i] ?? '').trim().normalize('NFC').toUpperCase();
+        const symbol = new Map([['LỄ','C'],['TĐ','C'],['GL','G'],['XT','X'],['CTT','T']]).get(label);
+        if (!date || !symbol) throw new Error('Không xác định được ngày hoặc loại điểm danh: ' + label);
         if (!days.has(date)) days.set(date, {});
-        if (symbol in days.get(date)) throw new Error('Phiếu có cột ngày và loại điểm danh bị trùng.');
-        days.get(date)[symbol] = i;
+        (days.get(date)[symbol] ??= []).push(i);
     }
-    const dates = [...days].map(([date, cols]) => ({ date, mask: ['C','G'].filter(c => c in cols).join('') }));
+    const dates = [...days].map(([date, cols]) => ({ date, mask: [...'CGXT'].filter(c => c in cols).join('') }));
     const students = [];
     for (const row of grid.slice(header + 3)) {
         if (!/^\d+$/.test(String(row[0]))) continue;
         const id = String(row[1] ?? '').trim();
         if (!/^\d+$/.test(id)) throw new Error('Thiếu mã học viên tại STT ' + row[0]);
         const marks = dates.map(({date, mask}) => [...mask].filter(c => {
-            const value = String(row[days.get(date)[c]] ?? '').trim().toUpperCase();
-            if (!['✓','P','V',''].includes(value)) throw new Error('Ký hiệu không hợp lệ tại mã ' + id + ', ngày ' + date);
-            return value === '✓';
+            const values = days.get(date)[c].map(i => String(row[i] ?? '').trim().toUpperCase());
+            if (values.some(v => !['✓','P','V',''].includes(v))) throw new Error('Ký hiệu không hợp lệ tại mã ' + id + ', ngày ' + date);
+            return values.includes('✓');
         }).join(''));
         students.push({id, marks});
     }

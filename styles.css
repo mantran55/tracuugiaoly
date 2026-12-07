@@ -6299,3 +6299,25 @@ body.index-page .student-leave-remaining { margin-top:8px; color:#dc2626; font-s
 #parentReportPreview li::marker { color: #5277aa; }
 #parentReportActions button { display: block; margin: 14px 0 0 auto; }
 #parentReportText[hidden] { display: none; }
+#excelLauncher, #attendanceExcelSave {
+  display:flex; align-items:center; justify-content:center; gap:.55rem; width:100%;
+  min-height:46px; border:0; border-radius:12px; padding:.7rem 1rem;
+  background:#08654e; color:white; font:inherit; font-weight:700; cursor:pointer;
+}
+#excelLauncher:disabled { opacity:.55; cursor:wait; }
+#attendanceExcelSave[hidden] { display:none; }
+#excelImportDialog {
+  box-sizing:border-box; width:min(440px,calc(100% - 24px)); max-height:85dvh;
+  margin:auto; padding:22px; border:0; border-radius:18px; background:white;
+  color:#18324b; box-shadow:0 20px 65px #14263b38; overflow:auto;
+}
+#excelImportDialog::backdrop { background:rgb(16 31 54 / .62); }
+#excelImportDialog header { display:flex; justify-content:space-between; align-items:center; }
+#excelImportDialog small { font-weight:700; letter-spacing:.1em; color:#08654e; }
+#excelImportDialog h2 { margin:.2rem 0; font-size:1.4rem; }
+#excelImportDialog header button { width:42px; height:42px; border:0; border-radius:50%; background:#edf2f5; cursor:pointer; }
+#excelImportDialog label { display:block; margin:1rem 0 .4rem; font-weight:700; }
+#excelImportDialog select, #excelImportDialog input { box-sizing:border-box; width:100%; min-height:46px; padding:10px; border:1px solid #becdd6; border-radius:10px; background:white; font:inherit; font-size:16px; }
+#excelImportDialog input { border-style:dashed; background:#f1faf6; }
+#excelImportDialog p { margin:.7rem 0; font-size:.9rem; line-height:1.45; }
+#attendanceExcelStatus:not(:empty) { border-left:3px solid #0d8163; padding:.65rem; background:#eff7f5; }
