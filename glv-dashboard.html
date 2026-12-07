@@ -505,6 +505,13 @@
                 </div>
 
                 <div id="attendanceDateText"></div>
+                <details>
+                    <summary>Nhập phiếu điểm danh Excel</summary>
+                    <p>Chọn lớp ở trên rồi chọn phiếu .xlsx từ TINI. Ngày ghi lấy theo cột trong file. Dấu ✓ là có mặt; P, V và ô trống sẽ xóa điểm của buổi tương ứng.</p>
+                    <input type="file" id="attendanceExcelFile" aria-label="Phiếu điểm danh Excel" accept=".xlsx" onchange="handleAttendanceExcel(false)">
+                    <p id="attendanceExcelStatus" role="status"></p>
+                    <button type="button" id="attendanceExcelSave" hidden onclick="handleAttendanceExcel(true)">Ghi phiếu vào Sheet</button>
+                </details>
                 <div id="attendanceResult" style="margin-top:20px"></div>
             </div>
         </div>
@@ -2228,7 +2235,67 @@
         //         `Ngày đã chọn: ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
         // }
 
+        let excelPreview = null;
+        function resetExcelImport() {
+            excelPreview = null;
+            document.getElementById('attendanceExcelFile').value = '';
+            document.getElementById('attendanceExcelStatus').textContent = '';
+            document.getElementById('attendanceExcelSave').hidden = true;
+        }
+        async function handleAttendanceExcel(commit) {
+            const input = document.getElementById('attendanceExcelFile');
+            const select = document.getElementById('attendanceClass');
+            const status = document.getElementById('attendanceExcelStatus');
+            const save = document.getElementById('attendanceExcelSave');
+            const file = input.files[0];
+            const selected = select.selectedOptions[0];
+            save.hidden = true;
+            if (!commit) excelPreview = null;
+            if (!file || !selected?.value) {
+                status.textContent = 'Hãy chọn lớp rồi chọn phiếu Excel.';
+                input.value = '';
+                return;
+            }
+            input.disabled = select.disabled = true;
+            try {
+                let payload = excelPreview;
+                if (!commit) {
+                    status.textContent = 'Đang đối chiếu phiếu với Sheet…';
+                    if (!/\.xlsx$/i.test(file.name) || file.size > 5 * 1024 * 1024) throw new Error('Chọn file .xlsx tối đa 5 MB.');
+                    const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
+                    const sheetName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'phieu diem danh');
+                    if (!sheetName) throw new Error('Không tìm thấy trang Phieu diem danh trong file.');
+                    payload = readAttendanceGrid(XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, defval:'', blankrows:true}));
+                    payload.className = selected.textContent.trim();
+                }
+                if (payload?.classId !== select.value) throw new Error('Mã lớp trong file không khớp lớp đã chọn.');
+                const response = await fetch(api('/import-attendance-excel'), {
+                    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...payload, commit})
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.error || 'Không thể xử lý phiếu.');
+                if (commit) {
+                    excelPreview = null;
+                    status.textContent = 'Đã cập nhật ' + data.updated + ' ô điểm danh.';
+                    await Promise.all([loadStudents(), loadTodayAttendance()]);
+                } else if (input.files[0] === file && select.value === payload.classId) {
+                    excelPreview = payload;
+                    const days = payload.dates.map(d => d.date).sort();
+                    status.textContent = payload.className + ' · ' + payload.students.length + ' học viên · ' + days.length +
+                        ' ngày (' + days[0] + ' → ' + days.at(-1) + '). Có ' + data.updated +
+                        ' ô thay đổi, trong đó ' + data.cleared + ' ô sẽ bỏ điểm cũ.';
+                    save.hidden = !data.updated;
+                }
+            } catch (error) {
+                status.textContent = error.message;
+                if (commit) save.hidden = !excelPreview;
+            } finally {
+                input.disabled = select.disabled = false;
+            }
+        }
         async function openAttendanceModal(options = {}) {
+            resetExcelImport();
+            document.getElementById('attendanceClass').onchange = resetExcelImport;
             document.getElementById("attendanceModal").classList.remove("hidden");
             loadAttendanceLastUpdated();
 
@@ -3418,6 +3485,7 @@
         });
     </script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="attendance-excel.js"></script>
 
     <div id="reportModal"
         class="modal-overlay hidden">
